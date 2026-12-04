@@ -29,7 +29,7 @@ table.cues{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 .note{background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:10px;font-size:14px;line-height:1.5;margin:8px 0}
 .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;margin-bottom:6px;background:#e2e8f0;color:#334155}
 .tag.book{background:#dcfce7;color:#14532d}.tag.added{background:#fef3c7;color:#78350f}.tag.nlm{background:#ede9fe;color:#4c1d95}
-a.lnk{color:var(--blue)}h3{margin:0 0 6px}.rng{font-size:13px;color:#334155;line-height:1.6}
+button.chip{font-size:13px;padding:7px 12px;margin:3px 4px 3px 0;border:2px solid #4c1d95;border-radius:999px;background:#ede9fe;color:#4c1d95;cursor:pointer;font-weight:600}a.lnk{color:var(--blue)}h3{margin:0 0 6px}.rng{font-size:13px;color:#334155;line-height:1.6}
 </style></head><body><div class="w" id="app"></div>
 <script src="1-tbl-nlm.js"></script>
 <script>
@@ -46,17 +46,19 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 const FIX=/all of the above|none of the above|both|\b[a-e]\s*(and|&|\+)\s*[a-e]\b|^[a-e]\s*[,&+]/i;
 function prep(q){ if(q.opts.some(o=>FIX.test(o)))return Object.assign({},q); const idx=shuffle(q.opts.map((_,k)=>k)); return Object.assign({},q,{opts:idx.map(k=>q.opts[k]),key:idx.indexOf(q.key)}) }
 let onlyBook=localStorage.getItem('tblBook')==='1';
-function pool(t){return ALL.filter(q=>(t==='all'||q.t===t)&&(!onlyBook||q.s!=='yousef'&&q.s!=='lecture'))}
+let curSrc=null;
+function pool(t,sr){sr=(sr===undefined?curSrc:sr);return ALL.filter(q=>(t==='all'||q.t===t)&&(sr?q.s===sr:(!onlyBook||q.s!=='yousef'&&q.s!=='lecture')))}
 let order=[],i=0,mode='practice',ans={},cur='all';
-function start(t,m,n){cur=t;let p=shuffle(pool(t));if(n)p=p.slice(0,n);begin(p,m)}
+function start(t,m,n,sr){curSrc=sr||null;cur=t;let p=shuffle(pool(t));if(n)p=p.slice(0,n);begin(p,m)}
 function begin(p,m){order=p.map(prep);i=0;mode=m||'practice';ans={};show();window.scrollTo(0,0)}
 function cnt(t){const p=ALL.filter(q=>q.t===t),c={};p.forEach(q=>c[q.s]=(c[q.s]||0)+1);return c}
 function home(){
  const cards=[1,2,3,4].map(t=>{const c=cnt(t),tot=pool(t).length,im=pool(t).filter(q=>q.img).length;
  return `<div class="card" id="t${t}"><h3>${t}. ${TOP[t].n}</h3><div class="rng">Card pages ${TOP[t].card} (printed) = PDF pages ${TOP[t].pdf}</div>
- <div><span class="badge">${tot} questions</span><span class="badge">${im} with figures</span>${Object.keys(c).map(s=>`<span class="badge">${SRC[s]}: ${c[s]}</span>`).join('')}</div>
+ <div><span class="badge">${tot} questions</span><span class="badge">${im} with figures</span>${Object.keys(c).map(s=>`<button class="chip" onclick="start(${t},'practice',0,'${s}')">${SRC[s]}: ${c[s]} &#9654;</button>`).join('')}</div><div class="rng" style="margin-top:4px">Tap a source to practice only its questions.</div>
  <button class="btn" onclick="start(${t},'practice')">Practice all</button><button class="btn alt" onclick="start(${t},'practice',40)">40 random</button><button class="btn g" onclick="start(${t},'exam')">Exam mode</button><button class="btn g" onclick="guide(${t})">جدول المراجعة</button></div>`}).join('');
  app.innerHTML=`<div class="hdr"><h2>TBL - Infection &amp; Immunity</h2><div class="meta">Exam Saturday 5 Dec. Four topics only, in the card order.<br>Printed pages are the numbers on the card; PDF pages are the numbers of the book file the other banks use (printed 1 = PDF 9; printed 22-31 = PDF 29-38; printed 269 = PDF 277).</div><span class="badge">${pool('all').length} questions</span></div>
+ <div class="card"><b>Practice one source, all four topics:</b><div style="margin:6px 0">${(()=>{const c={};ALL.forEach(q=>c[q.s]=(c[q.s]||0)+1);return Object.keys(c).map(s=>`<button class="chip" onclick="start('all','practice',0,'${s}')">${SRC[s]}: ${c[s]} &#9654;</button>`).join('')})()}</div></div>
  <div class="card"><label><input type="checkbox" id="ob" ${onlyBook?'checked':''} onchange="onlyBook=this.checked;localStorage.setItem('tblBook',this.checked?'1':'0');home()"> Theory book only (hide lecture-slide and Yousef Amr questions)</label>
  <p style="margin:8px 0 0"><button class="btn" onclick="start('all','practice')">Practice all four</button><button class="btn alt" onclick="start('all','practice',60)">60 random</button><button class="btn g" onclick="start('all','exam')">Exam mode</button></p>
  <div class="note">Tap an answer to see right or wrong at once, with the trigger line from the book and its page. Finish to see your score and retry only what you missed. Answer letters are shuffled every round.</div></div>${cards}
@@ -68,9 +70,10 @@ function guide(t){const p=pool(t);
  <div style="overflow-x:auto;margin-top:10px"><table class="cues"><thead><tr><th>Cue</th><th>The question asks</th><th>Answer</th><th>Distinguish from</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;window.scrollTo(0,0)}
 function nav(){return `<div class="grid">${order.map((q,k)=>`<span class="gi ${k===i?'cur':''} ${ans[k]!==undefined?'done':''}" onclick="go(${k})">${k+1}</span>`).join('')}</div>`}
 function go(k){i=k;show()}
+function srcBanner(){return curSrc?` | ONLY: ${SRC[curSrc]}`:''}
 function tag(q){return `<span class="tag ${q.s}">${TOP[q.t].n.split(': ')[1]} | ${SRC[q.s]}</span>`}
 function show(){const q=order[i],sel=ans[i],locked=mode==='practice'&&sel!==undefined,n=Object.keys(ans).length;
- app.innerHTML=`<div class="top"><span>${mode==='practice'?'PRACTICE':'EXAM'} | Question ${i+1} / ${order.length}</span><span>Answered ${n}${mode==='practice'?` | Correct ${order.reduce((c,q,k)=>c+(ans[k]===q.key?1:0),0)}`:''}</span></div><div class="bar"><i style="width:${n/order.length*100}%"></i></div>
+ app.innerHTML=`<div class="top"><span>${mode==='practice'?'PRACTICE':'EXAM'}${srcBanner()} | Question ${i+1} / ${order.length}</span><span>Answered ${n}${mode==='practice'?` | Correct ${order.reduce((c,q,k)=>c+(ans[k]===q.key?1:0),0)}`:''}</span></div><div class="bar"><i style="width:${n/order.length*100}%"></i></div>
  <div class="card" style="margin-top:10px">${tag(q)}${q.img?`<img class="fig" src="${IMG[q.img]}" alt="book figure">`:''}<div class="stem">${q.stem}</div><div>${q.opts.map((o,k)=>{let c='o';if(locked){if(k===q.key)c+=' ok';else if(sel===k)c+=' no'}return `<button class="${c}" onclick="pick(${k})">${L[k]}) ${o}</button>`}).join('')}</div>
  ${locked?`<div class="ex"><b>${sel===q.key?'Correct':'Wrong'}. Answer: ${L[q.key]}) ${q.opts[q.key]}</b><br>${q.exp||''}${q.cue?`<div class="cue"><b>Cue:</b> ${q.cue}${q.dist?`<br><b>Distinguish:</b> ${q.dist}`:''}</div>`:''}<div class="src">Source: ${q.src}</div></div>`:''}
  <div style="margin-top:10px"><button class="btn g" ${i==0?'disabled':''} onclick="go(${i}-1)">Previous</button><button class="btn g" ${i>=order.length-1?'disabled':''} onclick="go(${i}+1)">Next</button><button class="btn" onclick="submit()">${mode==='practice'?'Finish & score':'Submit & see answers'}</button><button class="btn g" onclick="home()">Menu</button></div></div><div class="card">${nav()}</div>`}
