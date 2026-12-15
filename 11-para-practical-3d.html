@@ -122,7 +122,7 @@ h1{margin:0;font:700 34px/1.05 Fredoka,Nunito,sans-serif;color:var(--acc);letter
 <script>window.addEventListener('error',function(e){var d=document.getElementById('jserr');if(!d){d=document.createElement('div');d.id='jserr';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#7a1010;color:#fff;font:12px/1.4 monospace;padding:8px 10px;max-height:40%;overflow:auto;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+=(e.message||'error')+' @'+(e.lineno||'')+':'+(e.colno||'')+'\n'});window.addEventListener('unhandledrejection',function(e){var d=document.getElementById('jserr');if(!d){d=document.createElement('div');d.id='jserr';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#7a1010;color:#fff;font:12px/1.4 monospace;padding:8px 10px;max-height:40%;overflow:auto;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+='promise: '+(e.reason&&e.reason.message||e.reason)+'\n'});</script>
 <canvas id="gl"></canvas>
 <div id="tbar"><i></i></div>
-<div id="hud"><span class="pill" id="cnt">Para Lab</span><span class="sp"></span><span class="pill" id="scr"></span><button class="pill" id="mus" title="Music">🎵</button><button class="pill" id="mute" title="Sound effects">🔊</button></div>
+<div id="hud"><span class="pill" id="cnt">Para Lab</span><span class="sp"></span><span class="pill" id="scr"></span><button class="pill" id="mute" title="Sound effects">🔊</button></div>
 <div id="slide"><div id="frame"><img id="pic" alt="specimen"></div><div id="hint">Scroll / pinch to zoom · drag to move · tap to magnify 🔍</div><div id="zl">1×</div></div>
 <div id="panel" class="tall"></div>
 <canvas id="fx"></canvas>
@@ -278,22 +278,20 @@ function aimSun(){const k=stationInfo(curS);sun.target.position.set(k.x,0,k.bz);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 if(location.hash==='#lq'){R.setPixelRatio(1);R.shadowMap.enabled=false;sun.castShadow=false}
 // ================= AUDIO =================
-let AC,master,mus,sfx,buf={},bgSrc,musicOn=true,sfxOn=true,ready,finalPlaying=false,inExam=false;
-function initAudio(){if(AC)return ready;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();mus=AC.createGain();sfx=AC.createGain();mus.connect(master);sfx.connect(master);master.connect(AC.destination);
- ready=(async()=>{await new Promise(r=>{const sc=document.createElement('script');sc.src='8-snd.js';sc.onload=r;sc.onerror=r;document.head.appendChild(sc)});const SND=window.SND||{};return Promise.all(Object.keys(SND).map(async k=>{const bin=atob(SND[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);try{buf[k]=await Promise.race([new Promise((r,j)=>AC.decodeAudioData(u.buffer,r,j)),new Promise((_,j)=>setTimeout(j,6000))])}catch(e){}}))})();return ready}
-function play(k,o={}){if(!AC||!buf[k])return null;if(AC.state==='suspended')AC.resume();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf[k];s.loop=!!o.loop;g.gain.value=o.vol??1;s.connect(g);g.connect(k==='bg'?mus:sfx);s.start();if(o.end)s.onended=o.end;return s}
+let AC,master,sfx,buf={},sfxOn=true,ready,finalPlaying=false,inExam=false;
+function initAudio(){if(AC)return ready;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();sfx=AC.createGain();sfx.connect(master);master.connect(AC.destination);
+ ready=(async()=>{await new Promise(r=>{const sc=document.createElement('script');sc.src='8-snd.js';sc.onload=r;sc.onerror=r;document.head.appendChild(sc)});const SND=window.SND||{};return Promise.all(Object.keys(SND).filter(k=>k!=='bg').map(async k=>{const bin=atob(SND[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);try{buf[k]=await Promise.race([new Promise((r,j)=>AC.decodeAudioData(u.buffer,r,j)),new Promise((_,j)=>setTimeout(j,6000))])}catch(e){}}))})();return ready}
+function play(k,o={}){if(!AC||!buf[k])return null;if(AC.state==='suspended')AC.resume();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf[k];s.loop=!!o.loop;g.gain.value=o.vol??1;s.connect(g);g.connect(sfx);s.start();if(o.end)s.onended=o.end;return s}
 const bags={};function pick(p,n){let b=bags[p];if(!b||!b.q.length){let q=sh(Array.from({length:n},(_,i)=>i+1));if(b&&n>1&&q[0]===b.last)q.push(q.shift());b=bags[p]={q,last:b?b.last:0}}const k=b.q.shift();b.last=k;return p+k}
-const bgOn=()=>{if(!bgSrc)bgSrc=play('bg',{loop:true,vol:.35})},bgOff=()=>{if(bgSrc){try{bgSrc.stop()}catch(e){}bgSrc=null}};
-$('mus').onclick=()=>{musicOn=!musicOn;if(mus)mus.gain.value=musicOn?1:0;$('mus').textContent=musicOn?'🎵':'🔕'};
 $('mute').onclick=()=>{sfxOn=!sfxOn;if(sfx)sfx.gain.value=sfxOn?1:0;$('mute').textContent=sfxOn?'🔊':'🔇'};
 
 try{initAudio()}catch(e){}
 function setupIntro(){const it=$('intro');$('ihead').src=HEAD;
  $('ibg').innerHTML=sh(D.filter(d=>d.kind==='micro')).slice(0,4).map((d,i)=>`<i style="background-image:url(${IMGS[d.i]});animation-delay:${i*5}s"></i>`).join('');
  const show=()=>{$('ibar').style.display='none';$('ienter').classList.add('on')};setTimeout(show,4300);
- const music=()=>{try{initAudio();if(AC.state==='suspended')AC.resume();(ready||Promise.resolve()).then(()=>{if(!inExam&&!finalPlaying)bgOn()})}catch(e){}};
- ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,music,{once:true}));music();
- $('ienter').onclick=e=>{music();it.classList.add('out');cam.position.set(0,7.5,8);look.set(0,1.4,-6);introT=3.4;setTimeout(()=>it.remove(),1100)}}
+ const unlock=()=>{try{initAudio();if(AC.state==='suspended')AC.resume()}catch(e){}};
+ ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{once:true}));unlock();
+ $('ienter').onclick=e=>{unlock();it.classList.add('out');cam.position.set(0,7.5,8);look.set(0,1.4,-6);introT=3.4;setTimeout(()=>it.remove(),1100)}}
 // ================= HELPERS =================
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -343,7 +341,7 @@ let run=0,Q=[],Hs=[],i=0,score=0,pts=0,streak=0,bestStreak=0,locked=true,cur,raf
 const jarG=new T3.Group();(()=>{const gl=new T3.Mesh(new T3.CylinderGeometry(.2,.2,.5,20,1,true),new T3.MeshStandardMaterial({color:0xcfe6ee,transparent:true,opacity:.28,roughness:.05,side:T3.DoubleSide}));gl.position.y=.25;const lid=new T3.Mesh(new T3.CylinderGeometry(.21,.21,.04,20),MT(0x777b80));lid.position.y=.52;const liq=new T3.Mesh(new T3.CylinderGeometry(.19,.19,.42,20),new T3.MeshStandardMaterial({color:0xd08a1c,transparent:true,opacity:.75}));liq.position.y=.23;const bs=new T3.Mesh(new T3.CylinderGeometry(.2,.2,.02,20),MT(0x777b80));bs.position.y=.01;const bl=new T3.Mesh(new T3.SphereGeometry(.11,14,10),MT(0xb87a55));bl.scale.set(1,1.25,.85);bl.position.y=.24;jarG.add(gl,liq,bl,lid,bs);jarG.scale.setScalar(1.25);jarG.visible=false;scene.add(jarG)})();
 function pickField(q){return 'lesion'}
 const PROMPT={lesion:j=>j?'Identify the specimen in this jar:':'Identify the specimen in this slide:',organ:()=>'Which part is this specimen from?',stain:()=>'Which stain was used on this slide?'};
-async function start(list){await initAudio();bgOff();inExam=true;finalPlaying=false;TL=cfg.diff*1000;fxStop();
+async function start(list){await initAudio();inExam=true;finalPlaying=false;TL=cfg.diff*1000;fxStop();
  const pool=list||D.filter(d=>!cfg.ch.size||cfg.ch.has(d.ch));Q=sh(pool).slice(0,Math.min(cfg.n,pool.length));if(list)Q=sh(list);
  Q.forEach(q=>{q.mode=cfg.mode;q.fld=pickField(q)});
  i=0;score=0;pts=0;streak=0;bestStreak=0;Hs=[];sIdx=0;$('tbar').style.opacity=1;hud();
@@ -397,7 +395,7 @@ function finish(k,timeout){if(locked)return;locked=true;cancelAnimationFrame(raf
 async function result(){const my=++run;inExam=false;finalPlaying=true;SL.classList.remove('on');zReset();$('tbar').style.opacity=0;$('cnt').textContent='Exam Result';tv.b='EXAM FINISHED';tv.c='';layout(true);
  const tot=Hs.length,ok=Hs.filter(h=>h.ok).length,pct=Math.round(ok/tot*100),pass=pct>=50,to=Hs.filter(h=>h.to).length,avg=(Hs.reduce((a,h)=>a+h.t,0)/tot).toFixed(1);
  const prev=store.get('pp_top',0),rec=bestStreak>prev&&bestStreak>0;if(rec)store.set('pp_top',bestStreak);
- play(pass?pick('win',3):pick('fail',4),{end:()=>{finalPlaying=false;bgOn()}});
+ play(pass?pick('win',3):pick('fail',4),{end:()=>{finalPlaying=false}});
  camMode='orbit';hank.pose=pass?'cheer':'sad';hank.exp=pass?'happy':'sad';hank.cap.visible=pass;hank.sweat.visible=!pass;jarG.visible=false;
  const g=pct===100?'Perfect score! You are a doctor now! 🦁':pct>=85?'Excellent work, doctor! 👏':pct>=70?'Very good, keep it up 💪':pass?'You scraped through… study more 😅':'You failed, doctor 💀 Go review the slides';
  const col=pass?'var(--ok)':'var(--no)',by={};Hs.forEach(h=>{const c=by[h.d.ch]=by[h.d.ch]||{ok:0,n:0};c.n++;if(h.ok)c.ok++});
@@ -412,7 +410,7 @@ async function result(){const my=++run;inExam=false;finalPlaying=true;SL.classLi
  <div class="sec" style="text-align:left">Review</div><div class="lst">${Hs.map(h=>`<div class="it"><img src="${IMGS[h.d.i]}" alt=""><div><b>${esc(h.d.lesion)}</b><small>${h.ok?'Your answer was correct':(h.mine?'Your answer: '+esc(h.mine):'No answer')}</small></div><span class="mk" style="color:${h.ok?'var(--ok)':'var(--no)'}">${h.ok?'✓':'✗'}</span></div>`).join('')}</div>
  ${bad.length?`<button class="go" id="prac" style="background:var(--acc);color:#fff;box-shadow:0 4px 0 #1d5a4c">Practice my mistakes (${bad.length}) 🎯</button>`:''}
  <button class="go" id="again" style="margin-top:10px">Retake (same settings) 🔁</button><button class="btn" id="home" style="width:100%;margin-top:6px">Main menu</button></div>`;
- $('again').onclick=()=>{finalPlaying=false;start()};$('home').onclick=()=>{finalPlaying=false;fxStop();hank.pose='idle';hank.exp='neutral';bgOn();menu()};
+ $('again').onclick=()=>{finalPlaying=false;start()};$('home').onclick=()=>{finalPlaying=false;fxStop();hank.pose='idle';hank.exp='neutral';menu()};
  const pr=$('prac');if(pr)pr.onclick=()=>{finalPlaying=false;start(bad.map(h=>h.d))};
  const t0=performance.now();(function f(){const t=Math.min(1,(performance.now()-t0)/1300),e=1-Math.pow(1-t,3);$('rg').style.setProperty('--p',pct*e);$('rn2').textContent=Math.round(ok*e)+'/'+tot;$('rp').textContent=Math.round(pct*e)+'%';if(t<1&&my===run)requestAnimationFrame(f)})();
  if(pass)confetti()}
