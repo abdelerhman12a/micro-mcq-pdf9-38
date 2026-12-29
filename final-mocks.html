@@ -63,8 +63,8 @@ summary::marker{color:#60a5fa}
 <script>(function(){
 var D=window.DATA, M=D.mocks, W=D.written;
 var st={view:'mock',mock:0,qi:0,ans:{},exam:false,submitted:false,queue:null,qpos:0};
-try{var s=JSON.parse(localStorage.getItem('ii_mock_state')||'{}');if(s&&s.mock!=null){st.mock=s.mock;st.ans=s.ans||{};st.exam=!!s.exam;}}catch(e){}
-function save(){try{localStorage.setItem('ii_mock_state',JSON.stringify({mock:st.mock,ans:st.ans,exam:st.exam}));}catch(e){}}
+try{var s=JSON.parse(localStorage.getItem('ii_mock_state_v2')||'{}');if(s&&s.mock!=null){st.mock=s.mock;st.ans=s.ans||{};st.exam=!!s.exam;}}catch(e){}
+function save(){try{localStorage.setItem('ii_mock_state_v2',JSON.stringify({mock:st.mock,ans:st.ans,exam:st.exam}));}catch(e){}}
 var mocksEl=document.getElementById('mocks'),view=document.getElementById('view'),
     modeBtn=document.getElementById('modeBtn'),submitBtn=document.getElementById('submitBtn'),
     resetBtn=document.getElementById('resetBtn'),scoreEl=document.getElementById('score');
