@@ -137,10 +137,10 @@ function renderMcq(qs,i,isQueue){
   updateBar();
 }
 function renderWr(j){
-  var q=witem(j),k=revKey(j),shown=!!st.rev[k],canShow=!st.exam||st.submitted;
+  var ref=wlist()[j],q=witem(j),isP=(ref[0]==='P'),k=revKey(j),shown=!!st.rev[k],canShow=!st.exam||st.submitted;
   var h='<div class="card">';
   h+='<div class="qn">الجزء الثاني (مقالي) — سؤال '+(j+1)+' من '+nwr()+'</div>';
-  h+='<div><span class="tag'+(q.subj==='P'?' p':'')+'">'+(q.topic?'':'')+'</span><span class="tag">'+esc(q.topic)+'</span><span class="mk">'+q.marks+' marks</span></div>';
+  h+='<div><span class="tag'+(isP?' p':'')+'">'+(isP?'Parasitology':'Microbiology')+'</span><span class="tag">'+esc(q.topic)+'</span><span class="mk">'+q.marks+' marks</span></div>';
   h+='<div class="stem">'+esc(q.q)+'</div>';
   if(canShow){
     h+='<button class="btn" id="rev">'+(shown?'إخفاء الإجابة النموذجية':'إظهار الإجابة النموذجية')+'</button>';
@@ -219,5 +219,5 @@ resetBtn.onclick=function(){
   st.submitted=false;st.qi=0;save();render();
 };
 buildChips();render();
-})();
+})();</script>
 </body></html>
